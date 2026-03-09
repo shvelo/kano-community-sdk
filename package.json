@@ -1,4 +1,5 @@
 {
+  "type": "module",
   "name": "community-sdk",
   "version": "0.1.0",
   "description": "Node.js modules for interacting with your favourite Kano device!",
@@ -11,11 +12,12 @@
     "test": "./node_modules/.bin/mocha test"
   },
   "dependencies": {
-    "serialport": "^6.2.2",
-    "uuid": "^3.3.2",
+    "serialport": "^13.0.0",
+    "uuid": "^13.0.0",
     "ws": "^6.0.0"
   },
   "devDependencies": {
+    "@types/uuid": "^11.0.0",
     "mocha": "^5.2.0"
   }
 }
