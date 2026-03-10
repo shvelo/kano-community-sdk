@@ -18,179 +18,119 @@ const getMockMSK = () => {
 describe("MotionSensorKit", () => {
   describe("Connect to motion sensor", () => {
     it("Require serial port path", () => {
-      try {
-        const msk = new MotionSensorKit();
-        throw new Error(
-          `Shouldn't be able to instantiate Motion Sensor without specifying its path.`
-        );
-      } catch (e) {
-        assert.ok(e);
-        assert.equal(e.message, "Path is required.");
-      }
+      expect(() => new MotionSensorKit()).toThrow("Path is required.");
     });
-    it("Resolve promise once serial connection is stablished", (done) => {
+    it("Resolve promise once serial connection is stablished", async () => {
       const msk = getMockMSK();
-      msk
-        .connect()
-        .then((device) => {
-          ok(device instanceof MotionSensorKit);
-          ok(device.port.isOpen);
-          equal(device.port.path, MSK_PATH);
-          reset();
-          done();
-        })
-        .catch(done);
+      const device = await msk.connect();
+      assert.ok(device instanceof MotionSensorKit);
+      assert.ok(device.port.isOpen);
+      assert.equal(device.port.path, MSK_PATH);
     });
   });
   describe("Send motion sensor data", () => {
-    it("Set mode to proximity", (done) => {
+    it("Set mode to proximity", async () => {
+      expect.assertions(3);
       const msk = getMockMSK();
       msk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "set-mode");
-        equal(objRequest.params[0].mode, "proximity");
+        assert.equal(objRequest.method, "set-mode");
+        assert.equal(objRequest.params[0].mode, "proximity");
         msk.emit("rpc-response", {
           id: objRequest.id,
           err: null,
           value: null,
         });
       });
-      msk
-        .connect()
-        .then((device) => device.setMode("proximity"))
-        .then((result) => {
-          reset();
-          if (result.err != null) {
-            done(new Error(result.err));
-          } else {
-            reset();
-            done();
-          }
-        })
-        .catch(done);
+      const device = await msk.connect();
+      const result = await device.setMode("proximity");
+      expect(result.err).toBeNull();
     });
-    it("Set mode to gesture", (done) => {
+    it("Set mode to gesture", async () => {
       const msk = getMockMSK();
       msk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "set-mode");
-        equal(objRequest.params[0].mode, "gesture");
+        assert.equal(objRequest.method, "set-mode");
+        assert.equal(objRequest.params[0].mode, "gesture");
         msk.emit("rpc-response", {
           id: objRequest.id,
           err: null,
           value: null,
         });
       });
-      msk
-        .connect()
-        .then((device) => device.setMode("gesture"))
-        .then((result) => {
-          if (result.err != null) {
-            done(new Error(result.err));
-          } else {
-            reset();
-            done();
-          }
-        })
-        .catch(done);
+      const device = await msk.connect();
+      const result = await device.setMode("gesture");
+      expect(result.err).toBeNull();
     });
-    it("Fail setting wrong mode", (done) => {
+    it("Fail setting wrong mode", async () => {
       const msk = getMockMSK();
-      msk
-        .connect()
-        .then((device) => device.setMode("telekinesis"))
-        .then((result) => {
-          done(new Error(`Shouldn't resolve with invalid mode.`));
-        })
-        .catch((err) => {
-          reset();
-          done();
-        });
+      const device = await msk.connect();
+      await expect(device.setMode("telekinesis")).rejects();
     });
-    it("Set polling interval", (done) => {
+    it("Set polling interval", async () => {
       const INTERVAL = 100;
       const msk = getMockMSK();
       msk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "set-interval");
-        equal(objRequest.params[0].interval, INTERVAL);
+        assert.equal(objRequest.method, "set-interval");
+        assert.equal(objRequest.params[0].interval, INTERVAL);
         msk.emit("rpc-response", {
           id: objRequest.id,
           err: null,
           value: null,
         });
       });
-      msk
-        .connect()
-        .then((device) => device.setInterval(INTERVAL))
-        .then((result) => {
-          if (result.err != null) {
-            done(new Error(result.err));
-          } else {
-            reset();
-            done();
-          }
-        })
-        .catch(done);
+      const device = await msk.connect();
+      const result = await device.setInterval(INTERVAL);
+      expect(result.err).toBeNull();
     });
-    it("Fail setting invalid polling interval", (done) => {
+    it("Fail setting invalid polling interval", async () => {
       const INTERVAL = "100";
       const msk = getMockMSK();
-      msk
-        .connect()
-        .then((device) => device.setInterval(INTERVAL))
-        .then((result) => {
-          done(new Error(`Shouldn't resolve with invalid interval.`));
-        })
-        .catch((err) => {
-          reset();
-          done();
-        });
+      const device = await msk.connect();
+      await expect(device.setInterval(INTERVAL)).rejects();
     });
   });
   describe("Receive motion sensor data/events", () => {
-    it("Trigger correct event when get proximity data", (done) => {
+    it("Trigger correct event when get proximity data", async () => {
+      expect.assertions(1);
       const mockProximity = 127;
       const msk = getMockMSK();
       msk.once("proximity", (proximity) => {
-        equal(proximity, mockProximity);
-        done();
+        assert.equal(proximity, mockProximity);
       });
-      msk.connect().then((device) => {
-        device.lineReader.emit(
-          "line",
-          `{"type": "event", "name": "proximity-data", "detail": {"proximity": ${mockProximity}}}`
-        );
-      });
+      const device = await msk.connect();
+      device.lineReader.emit(
+        "line",
+        `{"type": "event", "name": "proximity-data", "detail": {"proximity": ${mockProximity}}}`
+      );
     });
-    it("Trigger correct event when get gesture data", (done) => {
+    it("Trigger correct event when get gesture data", async () => {
+      expect.assertions(1);
       const mockGesture = "left";
       const msk = getMockMSK();
       msk.once("gesture", (gesture) => {
-        equal(gesture, mockGesture);
-        done();
+        assert.equal(gesture, mockGesture);
       });
-      msk.connect().then((device) => {
-        device.lineReader.emit(
-          "line",
-          `{"type": "event", "name": "gesture", "detail": {"type": "${mockGesture}"}}`
-        );
-      });
+      const device = await msk.connect();
+      device.lineReader.emit(
+        "line",
+        `{"type": "event", "name": "gesture", "detail": {"type": "${mockGesture}"}}`
+      );
     });
-    it("Trigger correct event when get error", (done) => {
+    it("Trigger correct event when get error", async () => {
+      expect.assertions(2);
       const ERROR_MSG = "Couldn't decode JSON";
       const msk = getMockMSK();
       msk.once("error-message", (msg) => {
-        ok(msg);
-        equal(msg, ERROR_MSG);
-        done();
+        assert.ok(msg);
+        assert.equal(msg, ERROR_MSG);
       });
-      msk.connect().then((device) => {
-        device.lineReader.emit(
-          "line",
-          `{"type": "event", "name": "error", "detail": { "msg": "${ERROR_MSG}" }}`
-        );
-      });
+      const device = await msk.connect();
+      device.lineReader.emit(
+        "line",
+        `{"type": "event", "name": "error", "detail": { "msg": "${ERROR_MSG}" }}`
+      );
     });
   });
 });
