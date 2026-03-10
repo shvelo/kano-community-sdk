@@ -2,45 +2,49 @@ import { RPCClient } from "../rpcclient.js";
 
 describe("RPCClient", () => {
   describe("Exchange data with an RPC server", () => {
-    it("Should generate a valid RPC request object", (done) => {
+    it("Should generate a valid RPC request object", () => {
       const client = new RPCClient();
       const method = "methodName";
       const params = ["param1"];
       const request = client.getRPCRequestObject(method, params);
-      ok(request.id);
-      equal(request.type, "rpc-request");
-      equal(request.method, method);
-      deepEqual(request.params, params);
-      done();
+      assert.ok(request.id);
+      assert.equal(request.type, "rpc-request");
+      assert.equal(request.method, method);
+      assert.deepEqual(request.params, params);
     });
     it("Should generate a valid RPC request string", () => {
       const client = new RPCClient();
       const method = "methodName";
       const params = ["param1"];
       const strRequest = client.getRPCRequestString(method, params);
-      equal(strRequest.indexOf(" "), -1);
+      assert.equal(strRequest.indexOf(" "), -1);
       const objRequest = JSON.parse(strRequest);
-      ok(objRequest.id);
-      equal(objRequest.type, "rpc-request");
-      equal(objRequest.method, method);
-      deepEqual(objRequest.params, params);
+      assert.ok(objRequest.id);
+      assert.equal(objRequest.type, "rpc-request");
+      assert.equal(objRequest.method, method);
+      assert.deepEqual(objRequest.params, params);
     });
-    it("Should emit an `rpc-request` event with the correct data when request is made", (done) => {
+    it("Should emit an `rpc-request` event with the correct data when request is made", () => {
       const client = new RPCClient();
       const method = "methodName";
       const params = ["param1"];
       const strRequest = client.getRPCRequestString(method, params);
-      client.once("rpc-request", (data) => {
-        const objRequest = JSON.parse(data);
-        assert.ok(objRequest.id);
-        assert.equal(objRequest.type, "rpc-request");
-        assert.equal(objRequest.method, method);
-        assert.deepEqual(objRequest.params, params);
-        done();
+
+      const promise = new Promise((resolve) => {
+        client.once("rpc-request", (data) => {
+          const objRequest = JSON.parse(data);
+          assert.ok(objRequest.id);
+          assert.equal(objRequest.type, "rpc-request");
+          assert.equal(objRequest.method, method);
+          assert.deepEqual(objRequest.params, params);
+          resolve();
+        });
       });
-      let promise = client.rpcRequest(method, params);
+
+      client.rpcRequest(method, params);
+      return promise;
     });
-    it("Should emit an `rpc-response` event when receiving a `data` event with an `rpc-request`", (done) => {
+    it("Should emit an `rpc-response` event when receiving a `data` event with an `rpc-request`", async () => {
       const client = new RPCClient();
       const serverData = {
         type: "rpc-response",
@@ -48,11 +52,15 @@ describe("RPCClient", () => {
         err: null,
         value: null,
       };
-      client.once("rpc-response", (data) => {
-        deepEqual(data, serverData);
-        done();
+      const promise = new Promise((resolve) => {
+        client.once("rpc-response", (data) => {
+          assert.deepEqual(data, serverData);
+          resolve();
+        });
       });
+
       client.emit("data", serverData);
+      return promise;
     });
     it("Should resolve `rpcPromise` when an `rpc-response` event is emitted for the correct request (matching ids)", async () => {
       const client = new RPCClient();
@@ -69,7 +77,7 @@ describe("RPCClient", () => {
         };
         client.emit("data", serverData);
       });
-      await client.rpcPromise(objRequest)
+      await client.rpcPromise(objRequest);
     });
     it("Should resolve `rpcRequest` when an `rpc-response` event is emitted for the correct request (matching ids)", async () => {
       const client = new RPCClient();

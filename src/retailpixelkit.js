@@ -117,7 +117,7 @@ export class RetailPixelKit extends RPCClient {
   /**
    * Opens the serial port and call `bindEvents`
    *
-   * @return {Promise}
+   * @return {Promise<RetailPixelKit>}
    */
   connect() {
     if (this.port) {

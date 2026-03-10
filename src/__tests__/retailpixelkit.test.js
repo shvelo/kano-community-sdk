@@ -1,11 +1,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { SerialPort } from "serialport";
 import { MockBinding } from "@serialport/binding-mock";
-import {
-  MotionSensorKit,
-  RetailPixelKit,
-  DeviceManager,
-} from "../../communitysdk.js";
+import { RetailPixelKit } from "../../communitysdk.js";
 
 SerialPort.binding = MockBinding;
 
@@ -45,29 +41,28 @@ describe("RetailPixelKit", () => {
       const rpk = getMockRPK(null, RPK_IP);
       const wss = getMockWSServer();
       const device = await rpk.connect();
-      ok(device instanceof RetailPixelKit);
-      equal(device.ip, RPK_IP);
-      equal(device.ws.readyState, WebSocket.OPEN);
-      done();
+      assert.ok(device instanceof RetailPixelKit);
+      assert.equal(device.ip, RPK_IP);
+      assert.equal(device.ws.readyState, WebSocket.OPEN);
       wss.close();
     });
     it("Should prefer serial connection over websocket", async () => {
       const rpk = getMockRPK(RPK_PATH, RPK_IP);
       const device = await rpk.connect();
-      ok(device instanceof PixelKit);
-      ok(device.port.isOpen);
-      equal(device.port.path, RPK_PATH);
-      ok(!device.ip);
-      ok(!device.ws);
+      assert.ok(device instanceof PixelKit);
+      assert.ok(device.port.isOpen);
+      assert.equal(device.port.path, RPK_PATH);
+      assert.ok(!device.ip);
+      assert.ok(!device.ws);
     });
   });
 
   describe("Send pixel kit data", () => {
-    it("Should get battery status", (done) => {
+    it("Should get battery status", async () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "battery-status");
+        assert.equal(objRequest.method, "battery-status");
         rpk.emit("rpc-response", {
           id: objRequest.id,
           err: 0,
@@ -77,19 +72,13 @@ describe("RetailPixelKit", () => {
           },
         });
       });
-      rpk
-        .connect()
-        .then((device) => device.getBatteryStatus())
-        .then((data) => {
-          ok(!data.err);
-          ok(data.value.status);
-          ok(data.value.percent);
-          reset();
-          done();
-        })
-        .catch(done);
+      const device = await rpk.connect();
+      const data = await device.getBatteryStatus();
+      assert.ok(!data.err);
+      assert.ok(data.value.status);
+      assert.ok(data.value.percent);
     });
-    it("Should get wifi status", (done) => {
+    it("Should get wifi status", async () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
@@ -108,46 +97,34 @@ describe("RetailPixelKit", () => {
           },
         });
       });
-      rpk
-        .connect()
-        .then((device) => device.getWifiStatus())
-        .then((data) => {
-          ok(!data.err);
-          notEqual(data.value.ssid, undefined);
-          ok(data.value.mac_address);
-          ok(data.value.ip);
-          ok(data.value.port);
-          ok(data.value.netmask);
-          ok(data.value.gateway);
-          notEqual(data.value.connected, undefined);
-          reset();
-          done();
-        })
-        .catch(done);
+      const device = await rpk.connect();
+      const data = await device.getWifiStatus();
+      assert.ok(!data.err);
+      assert.notEqual(data.value.ssid, undefined);
+      assert.ok(data.value.mac_address);
+      assert.ok(data.value.ip);
+      assert.ok(data.value.port);
+      assert.ok(data.value.netmask);
+      assert.ok(data.value.gateway);
+      assert.notEqual(data.value.connected, undefined);
     });
-    it("Should get list of available wifi networks", (done) => {
+    it("Should get list of available wifi networks", async () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "wifi-scan");
+        assert.equal(objRequest.method, "wifi-scan");
         rpk.emit("rpc-response", {
           id: objRequest.id,
           err: 0,
           value: [{ ssid: "NETWORK", signal: 77, security: 3 }],
         });
       });
-      rpk
-        .connect()
-        .then((device) => device.scanWifi())
-        .then((data) => {
-          ok(!data.err);
-          ok(data.value instanceof Array);
-          reset();
-          done();
-        })
-        .catch(done);
+      const device = await rpk.connect();
+      const data = await device.scanWifi();
+      assert.ok(!data.err);
+      assert.ok(data.value instanceof Array);
     });
-    it("Should connect to wifi network", (done) => {
+    it("Should connect to wifi network", async () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
@@ -167,24 +144,18 @@ describe("RetailPixelKit", () => {
           },
         });
       });
-      rpk
-        .connect()
-        .then((device) => device.connectToWifi("NETWORK", "PASSWORD"))
-        .then((data) => {
-          ok(!data.err);
-          equal(data.value.ssid, "NETWORK");
-          ok(data.value.mac_address);
-          ok(data.value.ip);
-          ok(data.value.port);
-          ok(data.value.netmask);
-          ok(data.value.gateway);
-          ok(data.value.connected);
-          reset();
-          done();
-        })
-        .catch(done);
+      const device = await rpk.connect();
+      const data = await device.connectToWifi("NETWORK", "PASSWORD");
+      assert.ok(!data.err);
+      assert.equal(data.value.ssid, "NETWORK");
+      assert.ok(data.value.mac_address);
+      assert.ok(data.value.ip);
+      assert.ok(data.value.port);
+      assert.ok(data.value.netmask);
+      assert.ok(data.value.gateway);
+      assert.ok(data.value.connected);
     });
-    it("Should get an error when failing to connect to wifi", (done) => {
+    it("Should get an error when failing to connect to wifi", async () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
@@ -195,17 +166,10 @@ describe("RetailPixelKit", () => {
           value: null,
         });
       });
-      rpk
-        .connect()
-        .then((device) => device.connectToWifi("NETWORK", "BAD_PASSWORD"))
-        .then((data) => {
-          reset();
-          done(new Error(`Shouldn't resolve promise.`));
-        })
-        .catch((err) => {
-          equal(err.message, 5);
-          done();
-        });
+      const device = await rpk.connect();
+      await assert
+        .rejects(device.connectToWifi("NETWORK", "BAD_PASSWORD"))
+        .toThrow(5);
     });
     it("Should convert array of hexadecimal colors to rgb565/base64", () => {
       const rpk = getMockRPK(RPK_PATH);
@@ -216,9 +180,9 @@ describe("RetailPixelKit", () => {
         hexColors.push("#FFFFFF");
       }
       const result = rpk.hexToBase64Colors(hexColors);
-      equal(result, expectedResult);
+      assert.equal(result, expectedResult);
     });
-    it("Should stream framebuffer", (done) => {
+    it("Should stream framebuffer", async () => {
       const rpk = getMockRPK(RPK_PATH);
       const hexColors = [];
       for (let i = 0; i < 128; i++) {
@@ -226,57 +190,44 @@ describe("RetailPixelKit", () => {
       }
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "lightboard:on");
+        assert.equal(objRequest.method, "lightboard:on");
         rpk.emit("rpc-response", {
           id: objRequest.id,
           err: 0,
         });
       });
-      rpk
-        .connect()
-        .then((device) => device.streamFrame(hexColors))
-        .then((data) => {
-          ok(!data.err);
-          done();
-        })
-        .catch(done);
+      const device = await rpk.connect();
+      const data = await device.streamFrame(hexColors);
+      assert.ok(!data.err);
     });
   });
 
   describe("Receive pixel kit data/events", () => {
-    it("Trigger correct event on button down", (done) => {
+    it("Trigger correct event on button down", async () => {
+      expect.assertions(1);
       const rpk = getMockRPK(RPK_PATH);
       const BUTTON_ID = "js-click";
       rpk.once("button-down", (id) => {
-        equal(id, BUTTON_ID);
-        done();
+        assert.equal(id, BUTTON_ID);
       });
-      rpk
-        .connect()
-        .then((device) => {
-          rpk.lineReader.emit(
-            "line",
-            `{ "type": "event", "name": "button-down", "detail": { "button-id": "${BUTTON_ID}" } }`
-          );
-        })
-        .catch(done);
+      await rpk.connect();
+      rpk.lineReader.emit(
+        "line",
+        `{ "type": "event", "name": "button-down", "detail": { "button-id": "${BUTTON_ID}" } }`
+      );
     });
-    it("Trigger correct event on button up", (done) => {
+    it("Trigger correct event on button up", async () => {
+      expect.assertions(1);
       const rpk = getMockRPK(RPK_PATH);
       const BUTTON_ID = "js-click";
       rpk.once("button-up", (id) => {
         equal(id, BUTTON_ID);
-        done();
       });
-      rpk
-        .connect()
-        .then((device) => {
-          rpk.lineReader.emit(
-            "line",
-            `{ "type": "event", "name": "button-up", "detail": { "button-id": "${BUTTON_ID}" } }`
-          );
-        })
-        .catch(done);
+      await rpk.connect();
+      rpk.lineReader.emit(
+        "line",
+        `{ "type": "event", "name": "button-up", "detail": { "button-id": "${BUTTON_ID}" } }`
+      );
     });
     it("Trigger correct event on mode change", async () => {
       expect.assertions(1);
