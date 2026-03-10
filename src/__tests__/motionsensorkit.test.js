@@ -1,10 +1,6 @@
 import { SerialPort } from "serialport";
 import { MockBinding } from "@serialport/binding-mock";
-import {
-  MotionSensorKit,
-  RetailPixelKit,
-  DeviceManager,
-} from "../../communitysdk.js";
+import { MotionSensorKit } from "../../communitysdk.js";
 
 SerialPort.binding = MockBinding;
 
@@ -21,18 +17,15 @@ const getMockMSK = () => {
 
 describe("MotionSensorKit", () => {
   describe("Connect to motion sensor", () => {
-    it("Require serial port path", (done) => {
+    it("Require serial port path", () => {
       try {
         const msk = new MotionSensorKit();
-        done(
-          new Error(
-            `Shouldn't be able to instantiate Motion Sensor without specifying its path.`
-          )
+        throw new Error(
+          `Shouldn't be able to instantiate Motion Sensor without specifying its path.`
         );
       } catch (e) {
-        ok(e);
-        equal(e.message, "Path is required.");
-        done();
+        assert.ok(e);
+        assert.equal(e.message, "Path is required.");
       }
     });
     it("Resolve promise once serial connection is stablished", (done) => {
