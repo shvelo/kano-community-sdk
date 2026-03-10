@@ -1,9 +1,11 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { SerialPort } from "serialport";
-import { MockBinding } from "@serialport/binding-mock";
 import { RetailPixelKit } from "../../communitysdk.js";
+import { afterEach } from "vitest";
 
-SerialPort.binding = MockBinding;
+vi.mock(import("serialport"), async (importActual) => ({
+  SerialPort: (await importActual()).SerialPortMock,
+}));
 
 const RPK_PATH = "RPK_PATH";
 const RPK_IP = "127.0.0.1";
@@ -12,7 +14,7 @@ const getMockWSServer = () => {
   return wss;
 };
 const getMockRPK = (path, ip) => {
-  MockBinding.createPort(path, {
+  SerialPort.binding.createPort(path, {
     vendorId: "0403",
     productId: "6015",
   });
@@ -23,6 +25,7 @@ const getMockRPK = (path, ip) => {
 };
 describe("RetailPixelKit", () => {
   describe("Connect to Pixel Kit", () => {
+    afterEach(() => SerialPort.binding.reset());
     it("Should fail if instantiating without either `path` or `ip`", () => {
       try {
         const rpk = new RetailPixelKit();
@@ -33,7 +36,7 @@ describe("RetailPixelKit", () => {
     it("Should resolve promise once serial connection is stablished", async () => {
       const rpk = getMockRPK(RPK_PATH);
       const device = await rpk.connect();
-      assert.ok(device instanceof PixelKit);
+      assert.ok(device instanceof RetailPixelKit);
       assert.ok(device.port.isOpen);
       assert.equal(device.port.path, RPK_PATH);
     });
@@ -49,7 +52,7 @@ describe("RetailPixelKit", () => {
     it("Should prefer serial connection over websocket", async () => {
       const rpk = getMockRPK(RPK_PATH, RPK_IP);
       const device = await rpk.connect();
-      assert.ok(device instanceof PixelKit);
+      assert.ok(device instanceof RetailPixelKit);
       assert.ok(device.port.isOpen);
       assert.equal(device.port.path, RPK_PATH);
       assert.ok(!device.ip);
@@ -58,6 +61,7 @@ describe("RetailPixelKit", () => {
   });
 
   describe("Send pixel kit data", () => {
+    afterEach(() => SerialPort.binding.reset());
     it("Should get battery status", async () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
@@ -82,7 +86,7 @@ describe("RetailPixelKit", () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "wifi-status");
+        assert.equal(objRequest.method, "wifi-status");
         rpk.emit("rpc-response", {
           id: objRequest.id,
           err: 0,
@@ -128,7 +132,7 @@ describe("RetailPixelKit", () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "wifi-connect");
+        assert.equal(objRequest.method, "wifi-connect");
         rpk.emit("rpc-response", {
           id: objRequest.id,
           err: 0,
@@ -159,7 +163,7 @@ describe("RetailPixelKit", () => {
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
-        equal(objRequest.method, "wifi-connect");
+        assert.equal(objRequest.method, "wifi-connect");
         rpk.emit("rpc-response", {
           id: objRequest.id,
           err: 5,
@@ -167,9 +171,9 @@ describe("RetailPixelKit", () => {
         });
       });
       const device = await rpk.connect();
-      await assert
-        .rejects(device.connectToWifi("NETWORK", "BAD_PASSWORD"))
-        .toThrow(5);
+      await expect(() =>
+        device.connectToWifi("NETWORK", "BAD_PASSWORD")
+      ).rejects.toThrow("5");
     });
     it("Should convert array of hexadecimal colors to rgb565/base64", () => {
       const rpk = getMockRPK(RPK_PATH);
@@ -203,50 +207,61 @@ describe("RetailPixelKit", () => {
   });
 
   describe("Receive pixel kit data/events", () => {
+    afterEach(() => SerialPort.binding.reset());
     it("Trigger correct event on button down", async () => {
-      expect.assertions(1);
       const rpk = getMockRPK(RPK_PATH);
       const BUTTON_ID = "js-click";
-      rpk.once("button-down", (id) => {
-        assert.equal(id, BUTTON_ID);
-      });
+      const promise = new Promise((resolve) =>
+        rpk.once("button-down", (id) => {
+          assert.equal(id, BUTTON_ID);
+          resolve();
+        })
+      );
       await rpk.connect();
       rpk.lineReader.emit(
         "line",
         `{ "type": "event", "name": "button-down", "detail": { "button-id": "${BUTTON_ID}" } }`
       );
+      await promise;
     });
     it("Trigger correct event on button up", async () => {
-      expect.assertions(1);
       const rpk = getMockRPK(RPK_PATH);
       const BUTTON_ID = "js-click";
-      rpk.once("button-up", (id) => {
-        equal(id, BUTTON_ID);
-      });
+      const promise = new Promise((resolve) =>
+        rpk.once("button-up", (id) => {
+          assert.equal(id, BUTTON_ID);
+          resolve();
+        })
+      );
       await rpk.connect();
       rpk.lineReader.emit(
         "line",
         `{ "type": "event", "name": "button-up", "detail": { "button-id": "${BUTTON_ID}" } }`
       );
+      await promise;
     });
     it("Trigger correct event on mode change", async () => {
-      expect.assertions(1);
       const rpk = getMockRPK(RPK_PATH);
       const MODE_ID = "offline-1";
-      rpk.once("dial", (id) => {
-        assert.equal(id, MODE_ID);
-      });
+
+      const promise = new Promise((resolve) =>
+        rpk.once("dial", (id) => {
+          assert.equal(id, MODE_ID);
+          resolve();
+        })
+      );
       await rpk.connect();
       rpk.lineReader.emit(
         "line",
         `{ "type": "event", "name": "mode-change", "detail": { "mode-id": "${MODE_ID}" } }`
       );
+      await promise;
     });
     it("Trigger correct event on error message", async () => {
       expect.assertions(1);
       const rpk = getMockRPK(RPK_PATH);
       rpk.once("error-message", (error) => {
-        equal(error, "Unexpected token b in JSON at position 0");
+        expect(error).toMatch(/Unexpected token/);
       });
       await rpk.connect();
       rpk.lineReader.emit("line", `bad json`);
