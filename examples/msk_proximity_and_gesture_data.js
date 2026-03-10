@@ -3,7 +3,7 @@ This example will switch to `gesture` mode when you move your hand close to the
 Motion Sensor Kit and will switch back to `proximity` mode when it recognizes
 the gesture "up".
 */
-import { DeviceManager, MotionSensorKit } from "../src/index.js";
+import { DeviceManager, MotionSensorKit } from "../communitysdk.js";
 
 const devices = await DeviceManager.listConnectedDevices();
 // Filter devices to find a Motion Sensor Kit

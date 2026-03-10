@@ -3,7 +3,7 @@ This example will list all the available/connected Kano devices and filter it
 by its classes.
 */
 
-import { DeviceManager, RetailPixelKit, MotionSensorKit } from "../src/index.js";
+import { DeviceManager, RetailPixelKit, MotionSensorKit } from "../communitysdk.js";
 
 const devices = await DeviceManager.listConnectedDevices();
 console.log(`Found ${devices.length} connected devices`);

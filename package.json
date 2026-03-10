@@ -9,15 +9,15 @@
   "license": "MIT",
   "private": false,
   "scripts": {
-    "test": "./node_modules/.bin/mocha test"
+    "test": "vitest"
   },
   "dependencies": {
     "serialport": "^13.0.0",
     "uuid": "^13.0.0",
-    "ws": "^6.0.0"
+    "ws": "^8.19.0"
   },
   "devDependencies": {
     "@types/uuid": "^11.0.0",
-    "mocha": "^5.2.0"
+    "vitest": "^4.0.18"
   }
 }

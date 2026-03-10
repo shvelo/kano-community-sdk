@@ -1,7 +1,7 @@
 /**
 This example will set the Motion Sensor Kit to poll data every 500 milliseconds.
 */
-import { DeviceManager, MotionSensorKit } from "../src/index.js";
+import { DeviceManager, MotionSensorKit } from "../communitysdk.js";
 
 const devices = await DeviceManager.listConnectedDevices();
 // Filter devices to find a Motion Sensor Kit

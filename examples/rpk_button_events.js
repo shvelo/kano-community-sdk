@@ -2,7 +2,7 @@
 This example will show how to handle button and dial events triggered by
 Pixel Kit.
 */
-import { RetailPixelKit, DeviceManager } from "../src/index.js";
+import { RetailPixelKit, DeviceManager } from "../communitysdk.js";
 
 const devices = await DeviceManager.listConnectedDevices();
 // Filter devices to find a Motion Sensor Kit

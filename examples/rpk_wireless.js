@@ -5,7 +5,7 @@ connected. Then you will need to get the wifi status to copy your Pixel Kit
 ip address.
 */
 
-import { RetailPixelKit } from "../src/index.js";
+import { RetailPixelKit } from "../communitysdk.js";
 
 /*
 Connect your Pixel Kit to the same wifi as your computer and get its

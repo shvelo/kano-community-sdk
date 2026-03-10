@@ -1,9 +1,3 @@
-const DeviceManager = require('./src/manager');
-const MotionSensorKit = require('./src/motionsensorkit');
-const RetailPixelKit = require('./src/retailpixelkit');
-
-module.exports = {
-    DeviceManager: DeviceManager,
-    MotionSensorKit: MotionSensorKit,
-    RetailPixelKit: RetailPixelKit
-}
+export { DeviceManager } from "./src/manager.js";
+export { MotionSensorKit } from "./src/motionsensorkit.js";
+export { RetailPixelKit } from "./src/retailpixelkit.js";

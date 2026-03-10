@@ -1,7 +1,7 @@
 /**
 This example will stream a series of single color "frames" to Pixel Kit.
 */
-import { RetailPixelKit, DeviceManager } from "../src/index.js";
+import { RetailPixelKit, DeviceManager } from "../communitysdk.js";
 
 const devices = await DeviceManager.listConnectedDevices();
 // Filter devices to find a Motion Sensor Kit
