@@ -1,7 +1,6 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { SerialPort } from "serialport";
 import { RetailPixelKit } from "../../communitysdk.js";
-import { afterEach } from "vitest";
 
 vi.mock(import("serialport"), async (importActual) => ({
   SerialPort: (await importActual()).SerialPortMock,

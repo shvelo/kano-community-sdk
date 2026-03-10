@@ -1,12 +1,13 @@
 import { SerialPort } from "serialport";
-import { MockBinding } from "@serialport/binding-mock";
 import { MotionSensorKit } from "../../communitysdk.js";
 
-SerialPort.binding = MockBinding;
+vi.mock(import("serialport"), async (importActual) => ({
+  SerialPort: (await importActual()).SerialPortMock,
+}));
 
 const MSK_PATH = "MSK_PATH";
 const getMockMSK = () => {
-  MockBinding.createPort(MSK_PATH, {
+  SerialPort.binding.createPort(MSK_PATH, {
     vendorId: "2341",
     productId: "814e",
   });
@@ -17,6 +18,8 @@ const getMockMSK = () => {
 
 describe("MotionSensorKit", () => {
   describe("Connect to motion sensor", () => {
+    afterEach(() => SerialPort.binding.reset());
+
     it("Require serial port path", () => {
       expect(() => new MotionSensorKit()).toThrow("Path is required.");
     });
@@ -29,8 +32,9 @@ describe("MotionSensorKit", () => {
     });
   });
   describe("Send motion sensor data", () => {
+    afterEach(() => SerialPort.binding.reset());
+
     it("Set mode to proximity", async () => {
-      expect.assertions(3);
       const msk = getMockMSK();
       msk.once("rpc-request", (data) => {
         const objRequest = JSON.parse(data);
@@ -65,7 +69,7 @@ describe("MotionSensorKit", () => {
     it("Fail setting wrong mode", async () => {
       const msk = getMockMSK();
       const device = await msk.connect();
-      await expect(device.setMode("telekinesis")).rejects();
+      await expect(() => device.setMode("telekinesis")).toThrow();
     });
     it("Set polling interval", async () => {
       const INTERVAL = 100;
@@ -88,49 +92,60 @@ describe("MotionSensorKit", () => {
       const INTERVAL = "100";
       const msk = getMockMSK();
       const device = await msk.connect();
-      await expect(device.setInterval(INTERVAL)).rejects();
+      await expect(() => device.setInterval(INTERVAL)).toThrow("Motion sensor interval must be a number.");
     });
   });
   describe("Receive motion sensor data/events", () => {
+    afterEach(() => SerialPort.binding.reset());
+
     it("Trigger correct event when get proximity data", async () => {
-      expect.assertions(1);
       const mockProximity = 127;
       const msk = getMockMSK();
-      msk.once("proximity", (proximity) => {
-        assert.equal(proximity, mockProximity);
-      });
+      const promise = new Promise((resolve) =>
+        msk.once("proximity", (proximity) => {
+          assert.equal(proximity, mockProximity);
+          resolve();
+        })
+      );
       const device = await msk.connect();
       device.lineReader.emit(
         "line",
         `{"type": "event", "name": "proximity-data", "detail": {"proximity": ${mockProximity}}}`
       );
+      await promise;
     });
     it("Trigger correct event when get gesture data", async () => {
-      expect.assertions(1);
       const mockGesture = "left";
       const msk = getMockMSK();
-      msk.once("gesture", (gesture) => {
-        assert.equal(gesture, mockGesture);
-      });
+      const promise = new Promise((resolve) =>
+        msk.once("gesture", (gesture) => {
+          assert.equal(gesture, mockGesture);
+          resolve();
+        })
+      );
       const device = await msk.connect();
       device.lineReader.emit(
         "line",
         `{"type": "event", "name": "gesture", "detail": {"type": "${mockGesture}"}}`
       );
+      await promise;
     });
     it("Trigger correct event when get error", async () => {
-      expect.assertions(2);
       const ERROR_MSG = "Couldn't decode JSON";
       const msk = getMockMSK();
-      msk.once("error-message", (msg) => {
-        assert.ok(msg);
-        assert.equal(msg, ERROR_MSG);
-      });
+      const promise = new Promise((resolve) =>
+        msk.once("error-message", (msg) => {
+          assert.ok(msg);
+          assert.equal(msg, ERROR_MSG);
+          resolve();
+        })
+      );
       const device = await msk.connect();
       device.lineReader.emit(
         "line",
         `{"type": "event", "name": "error", "detail": { "msg": "${ERROR_MSG}" }}`
       );
+      await promise;
     });
   });
 });

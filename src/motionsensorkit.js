@@ -26,7 +26,7 @@ export class MotionSensorKit extends RPCClient {
   /**
    * Opens the serial port and call `bindEvents`
    *
-   * @return {Promise}
+   * @return {Promise<MotionSensorKit>}
    */
   connect() {
     return new Promise((resolve, reject) => {
